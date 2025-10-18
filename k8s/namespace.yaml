@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sharded-service
+  labels:
+    name: sharded-service
+    app.kubernetes.io/name: sharded-data-service
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/component: namespace
+    app.kubernetes.io/part-of: sharded-data-service
+    app.kubernetes.io/managed-by: kubectl

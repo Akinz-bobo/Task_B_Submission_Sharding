@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sharded-service-config
+  namespace: sharded-service
+  labels:
+    app.kubernetes.io/name: sharded-data-service
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: sharded-data-service
+    app.kubernetes.io/managed-by: kubectl
+data:
+  # Core sharding configuration
+  SHARDED_SERVICE_NUM_SHARDS: "4"
+  SHARDED_SERVICE_MAX_USERS_PER_SHARD: "10000"
+  SHARDED_SERVICE_MAX_MEMORY_MB: "512"
+  SHARDED_SERVICE_MAX_PAYLOAD_SIZE_KB: "50"
+  
+  # Server configuration
+  SHARDED_SERVICE_HOST: "0.0.0.0"
+  SHARDED_SERVICE_PORT: "8080"
+  SHARDED_SERVICE_WORKERS: "1"
+  
+  # Rate limiting
+  SHARDED_SERVICE_RATE_LIMIT_PER_MINUTE: "100"
+  SHARDED_SERVICE_RATE_LIMIT_BURST: "10"
+  
+  # Monitoring and observability
+  SHARDED_SERVICE_METRICS_ENABLED: "true"
+  SHARDED_SERVICE_LOG_LEVEL: "INFO"
+  SHARDED_SERVICE_ENABLE_ACCESS_LOGS: "true"
+  
+  # Security
+  SHARDED_SERVICE_CORS_ORIGINS: "*"
+  SHARDED_SERVICE_TRUSTED_HOSTS: "*"
+  
+  # Health checks
+  SHARDED_SERVICE_HEALTH_CHECK_INTERVAL: "30"
+  
+  # Development settings (disabled in production)
+  SHARDED_SERVICE_DEBUG: "false"
+  SHARDED_SERVICE_RELOAD: "false"

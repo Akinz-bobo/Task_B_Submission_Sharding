@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Sharded Data Service
+  sharded-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        BUILD_DATE: ${BUILD_DATE:-$(date -u +'%Y-%m-%dT%H:%M:%SZ')}
+        VERSION: ${VERSION:-1.0.0}
+        VCS_REF: ${VCS_REF:-$(git rev-parse --short HEAD)}
+    container_name: sharded-data-service
+    ports:
+      - "8000:8080"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8080
+      - NUM_SHARDS=4
+      - LOG_LEVEL=INFO
+      - ENVIRONMENT=docker
+      - RATE_LIMIT_PER_MINUTE=1000
+      - MAX_MEMORY_MB=512
+      - MAX_USERS_PER_SHARD=10000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - sharded-network
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - sharded-network
+    depends_on:
+      - sharded-service
+
+  # Grafana for metrics visualization
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - sharded-network
+    depends_on:
+      - prometheus
+
+  # Load testing service
+  load-tester:
+    build:
+      context: .
+      dockerfile: Dockerfile.tester
+    container_name: load-tester
+    environment:
+      - TARGET_URL=http://sharded-service:8080
+      - NUM_USERS=1000
+      - NUM_THREADS=50
+    volumes:
+      - ./test_results:/app/results
+    networks:
+      - sharded-network
+    depends_on:
+      - sharded-service
+    profiles:
+      - testing
+
+networks:
+  sharded-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  prometheus_data:
+  grafana_data:
