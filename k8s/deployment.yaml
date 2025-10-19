@@ -39,7 +39,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: sharded-service
-        image: sharded-data-service:1.0.0
+        image: sharded-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - name: http

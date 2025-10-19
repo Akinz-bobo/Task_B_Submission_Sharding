@@ -1,8 +1,8 @@
 """
-Shared dependencies for the FastAPI application.
+Shared dependencies for the sharded data service.
 
-This module provides global dependencies that can be injected
-into route handlers across different routers.
+This module provides centralized dependency injection for shared resources
+like the sharding engine, ensuring consistency across all routers.
 """
 
 from typing import Optional
@@ -15,13 +15,13 @@ _sharding_engine: Optional[ShardingEngine] = None
 
 def get_sharding_engine() -> ShardingEngine:
     """
-    Dependency to get the global sharding engine instance.
-
-    This ensures that all requests use the same sharding engine
-    instance and maintain data consistency across the application.
-
+    Get the shared sharding engine instance.
+    
+    This function provides a centralized way to access the sharding engine
+    across all routers, ensuring consistency and preventing multiple instances.
+    
     Returns:
-        The global ShardingEngine instance
+        ShardingEngine: The shared sharding engine instance
     """
     global _sharding_engine
     if _sharding_engine is None:
@@ -31,9 +31,10 @@ def get_sharding_engine() -> ShardingEngine:
 
 def reset_sharding_engine() -> None:
     """
-    Reset the global sharding engine instance.
-
-    This is primarily used for testing purposes.
+    Reset the sharding engine instance.
+    
+    This function is primarily used for testing purposes to ensure
+    a clean state between test runs.
     """
     global _sharding_engine
     _sharding_engine = None

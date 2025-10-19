@@ -11,56 +11,52 @@ A high-performance, horizontally scalable data storage service with built-in sha
 - **Kubernetes Native**: Complete deployment manifests and scaling support
 - **Type Safe**: Full type hints and Pydantic validation
 
-## Quick Start
+## 🚀 Quick Start
 
-### Prerequisites
-
-- Python 3.11+
-- pip or poetry for dependency management
-
-### Installation
-
-1. **Clone or extract the project**:
-   ```bash
-   cd sharded-data-service
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Install the package**:
-   ```bash
-   pip install -e .
-   ```
-
-### Running the Service
-
-**Option 1: Using the built-in command**
+### Docker (Recommended)
 ```bash
-sharded-service
+# Run with Docker Compose (includes monitoring)
+docker-compose up -d
+
+# Access services:
+# - API: http://localhost:8080
+# - Swagger: http://localhost:8080/docs
+# - Prometheus: http://localhost:9090
+# - Grafana: http://localhost:3000
 ```
 
-**Option 2: Using Python module**
+### Kubernetes
 ```bash
+# Deploy to Kubernetes
+kubectl apply -f k8s/
+
+# Port forward for testing
+kubectl port-forward -n sharded-service svc/sharded-service 8080:8080
+```
+
+### Local Development
+```bash
+# Install dependencies
+pip install -r requirements.txt
+pip install -e .
+
+# Run the service
 python -m sharded_service.main
 ```
 
-**Option 3: Using uvicorn directly**
+### Test the API
 ```bash
-uvicorn sharded_service.main:app --host 0.0.0.0 --port 8080
+# Store user data
+curl -X POST http://localhost:8080/store \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user@example.com", "data": {"name": "John Doe"}}'
+
+# Retrieve user data
+curl http://localhost:8080/user/user@example.com
+
+# View system stats
+curl http://localhost:8080/stats
 ```
-
-The service will start on `http://localhost:8080`
-
-### Running the Demo
-
-```bash
-python scripts/demo.py
-```
-
-This will demonstrate all service functionality including data storage, retrieval, metrics, and health checks.
 
 ## API Endpoints
 
@@ -194,48 +190,13 @@ The service exposes comprehensive metrics for monitoring:
 - `system_uptime_seconds` - Service uptime
 - `active_connections` - Current active connections
 
-## Kubernetes Deployment
+## 📖 Documentation
 
-### Prerequisites
-
-- Kubernetes cluster
-- kubectl configured
-- Docker (for building images)
-
-### Build and Deploy
-
-1. **Build the Docker image**:
-   ```bash
-   docker build -t sharded-data-service:1.0.0 .
-   ```
-
-2. **Deploy to Kubernetes**:
-   ```bash
-   kubectl apply -f k8s/
-   ```
-
-3. **Check deployment status**:
-   ```bash
-   kubectl get pods -n sharded-service
-   kubectl get services -n sharded-service
-   ```
-
-4. **Access the service**:
-   ```bash
-   kubectl port-forward -n sharded-service service/sharded-service 8080:8080
-   ```
-
-### Kubernetes Resources
-
-The deployment includes:
-
-- **Namespace**: `sharded-service`
-- **Deployment**: 3 replicas with resource limits
-- **Service**: ClusterIP and LoadBalancer options
-- **ConfigMap**: Environment-based configuration
-- **HPA**: Auto-scaling based on CPU/memory
-- **NetworkPolicy**: Security controls
-- **ServiceMonitor**: Prometheus integration
+- **[Deployment Guide](DEPLOYMENT_GUIDE.md)** - Complete Docker & Kubernetes deployment instructions
+- **[Architecture Diagrams](ARCHITECTURE_DIAGRAMS.md)** - Visual system architecture with Mermaid diagrams
+- **[Complete Architecture](COMPLETE_ARCHITECTURE.md)** - Detailed technical architecture documentation
+- **[API Documentation](docs/API_DOCUMENTATION.md)** - Comprehensive API reference and examples
+- **[Management Script](k8s-management.sh)** - Kubernetes deployment automation tool
 
 ## Testing
 

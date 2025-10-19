@@ -139,57 +139,284 @@ def create_app() -> FastAPI:
         Configured FastAPI application instance
     """
     app = FastAPI(
-        title="Sharded Data Service",
+        title="🚀 Sharded Data Service API",
         description="""
-        A high-performance, horizontally scalable data storage service with built-in
-        sharding capabilities, Prometheus metrics, and Kubernetes-native deployment.
+        # 🏗️ Enterprise-Grade Sharded Data Storage Service
         
-        ## Features
+        A **production-ready**, horizontally scalable data storage service with built-in
+        sharding capabilities, comprehensive monitoring, and enterprise-grade security.
         
-        * **Hash-based sharding** for even data distribution
-        * **Configurable validation** with support for emails and diverse patterns
-        * **Smart payload limits** with clear error messages (up to 1MB by default)
-        * **Content-Type enforcement** for security (application/json required)
-        * **Automated shard monitoring** with imbalance detection
-        * **Prometheus metrics** for comprehensive monitoring
-        * **Rate limiting** for DoS protection
-        * **Health checks** for Kubernetes integration
-        * **Production-ready** error handling and validation
+        ## 🎯 Architecture Overview
         
-        ## Usage
+        This service implements **consistent hash-based sharding** to distribute data across
+        multiple shards, ensuring optimal performance and scalability. Each user is
+        deterministically assigned to a shard based on their `userId`, providing:
         
-        1. Store data using `POST /store` with userId and data
-        2. Retrieve data using `GET /user/{userId}`
-        3. Inspect shards using `GET /shard/{shard_id}`
-        4. Monitor system using `GET /stats` and `GET /metrics`
+        - 🎲 **Predictable data location** for efficient lookups
+        - ⚖️ **Even distribution** across all shards  
+        - 📈 **Horizontal scalability** with configurable shard count
+        - 🏥 **High availability** with built-in health monitoring
         
-        ## Validation Rules
+        ## ✨ Key Features
         
-        * **UserId Pattern**: `^[a-zA-Z0-9._@-]+$` (supports emails, domains)
-        * **UserId Length**: 1-100 characters (configurable)
-        * **Payload Size**: Up to 1MB (configurable via MAX_PAYLOAD_SIZE_KB)
-        * **Content-Type**: Must be `application/json` for POST requests
+        ### 💾 Data Management
+        - **Hash-based sharding** with MD5 consistent hashing
+        - **Atomic operations** with ACID compliance
+        - **Data validation** with Pydantic models
+        - **Configurable payload limits** (up to 1MB by default)
+        - **Email-friendly userId patterns** supporting `user@domain.com`
         
-        ## Configuration
+        ### 📊 Monitoring & Observability
+        - **Prometheus metrics** with custom business metrics
+        - **Health checks** (liveness, readiness, startup probes)
+        - **Request tracing** with unique request IDs
+        - **Performance monitoring** with response time tracking
+        - **Shard balance monitoring** with imbalance alerts
         
-        Environment variables:
-        * `NUM_SHARDS`: Number of shards (default: 4)
-        * `MAX_PAYLOAD_SIZE_KB`: Max payload size in KB (default: 1024)
-        * `USER_ID_PATTERN`: Regex for userId validation
-        * `SHARD_IMBALANCE_THRESHOLD`: Alert threshold for shard imbalance (default: 1.5)
-        * `RATE_LIMIT_PER_MINUTE`: Requests per minute per IP (default: 100)
+        ### 🛡️ Security & Reliability
+        - **Rate limiting** with configurable thresholds (100 req/min default)
+        - **Input validation** and sanitization
+        - **Security headers** (HSTS, CSP, X-Frame-Options)
+        - **Content-Type enforcement** (application/json required)
+        - **Graceful shutdown** with request completion
         
-        ## Sharding
+        ### ☸️ Cloud Native
+        - **Kubernetes-ready** with full manifest suite
+        - **Docker containerized** with multi-stage builds
+        - **Horizontal Pod Autoscaling** support
+        - **Network policies** for security
+        - **Health probes** for container orchestration
         
-        Data is automatically distributed across shards using MD5-based
-        consistent hashing. Each user is deterministically assigned to a shard based
-        on their userId, ensuring predictable lookup behavior and even distribution.
-        The service monitors shard balance and logs warnings when imbalance exceeds
-        the configured threshold.
-        """,
+        ## 🚦 Quick Start Guide
+        
+        ### 1. 💾 Store User Data
+        ```bash
+        curl -X POST "http://localhost:8080/store" \
+          -H "Content-Type: application/json" \
+          -d '{{
+            "userId": "john.doe@company.com",
+            "data": {{
+              "name": "John Doe",
+              "email": "john.doe@company.com",
+              "department": "Engineering",
+              "preferences": {{
+                "theme": "dark",
+                "notifications": true,
+                "language": "en"
+              }},
+              "metadata": {{
+                "created_at": "2023-10-17T10:30:00Z",
+                "source": "api"
+              }}
+            }}
+          }}'
+        ```
+        
+        ### 2. 🔍 Retrieve User Data
+        ```bash
+        curl "http://localhost:8080/user/john.doe@company.com"
+        ```
+        
+        ### 3. 📊 Monitor System Health
+        ```bash
+        # Comprehensive health check
+        curl "http://localhost:8080/health"
+        
+        # System statistics
+        curl "http://localhost:8080/stats"
+        
+        # Prometheus metrics
+        curl "http://localhost:8080/metrics"
+        
+        # Inspect specific shard
+        curl "http://localhost:8080/shard/0?limit=10"
+        ```
+        
+        ## 🔧 Configuration Parameters
+        
+        | Environment Variable | Default | Description | Example |
+        |---------------------|---------|-------------|----------|
+        | `SHARDED_SERVICE_NUM_SHARDS` | `4` | Number of data shards | `8` |
+        | `SHARDED_SERVICE_RATE_LIMIT_PER_MINUTE` | `100` | Requests per minute per IP | `200` |
+        | `SHARDED_SERVICE_MAX_PAYLOAD_SIZE_KB` | `1024` | Max request payload (KB) | `2048` |
+        | `SHARDED_SERVICE_MAX_USERS_PER_SHARD` | `10000` | Warning threshold per shard | `50000` |
+        | `SHARDED_SERVICE_DEBUG` | `false` | Enable debug mode | `true` |
+        
+        ## 🎲 Sharding Algorithm
+        
+        The service uses **MD5-based consistent hashing** with {num_shards} shards:
+        
+        ```python
+        # Sharding process
+        hash_value = hashlib.md5(user_id.encode('utf-8')).hexdigest()
+        hash_int = int(hash_value, 16)
+        shard_id = hash_int % num_shards
+        ```
+        
+        **Benefits:**
+        - 🎯 **Deterministic placement** - same user always goes to same shard
+        - ⚖️ **Even distribution** - uniform hash distribution
+        - 📈 **Scalability** - predictable performance characteristics
+        - 🔄 **Consistency** - same results across service restarts
+        
+        ## 📋 API Endpoints Overview
+        
+        | Endpoint | Method | Purpose | Rate Limited | Auth Required |
+        |----------|--------|---------|--------------|---------------|
+        | `/store` | POST | 💾 Store user data | ✅ | ❌ |
+        | `/user/{{{{userId}}}}` | GET | 🔍 Retrieve user data | ✅ | ❌ |
+        | `/shard/{{{{shard_id}}}}` | GET | 🔍 Inspect shard contents | ✅ | ❌ |
+        | `/stats` | GET | 📊 System statistics | ❌ | ❌ |
+        | `/health` | GET | 🏥 Health check | ❌ | ❌ |
+        | `/ready` | GET | ☸️ Readiness probe | ❌ | ❌ |
+        | `/liveness` | GET | ☸️ Liveness probe | ❌ | ❌ |
+        | `/metrics` | GET | 📈 Prometheus metrics | ❌ | ❌ |
+        
+        ## 🏥 Health Monitoring
+        
+        The service provides comprehensive health monitoring:
+        
+        - **`/health`** - Complete health status with component checks
+        - **`/ready`** - Kubernetes readiness probe (service ready for traffic)
+        - **`/liveness`** - Kubernetes liveness probe (service is alive)
+        
+        Health checks include:
+        - ✅ Shard availability
+        - ✅ Memory usage within limits
+        - ✅ Metrics collection status
+        
+        ## 📈 Metrics & Monitoring
+        
+        **Prometheus Metrics Available:**
+        
+        | Metric | Type | Description |
+        |--------|------|-------------|
+        | `http_requests_total` | Counter | Total HTTP requests by endpoint/status |
+        | `http_request_duration_seconds` | Histogram | Request duration distribution |
+        | `shard_user_count` | Gauge | Number of users per shard |
+        | `shard_request_count_total` | Counter | Requests served per shard |
+        | `memory_usage_bytes` | Gauge | Memory usage by component |
+        | `system_uptime_seconds` | Gauge | Service uptime |
+        | `active_connections` | Gauge | Current active connections |
+        
+        ## 🚨 Error Handling
+        
+        All API responses follow a **consistent error format**:
+        
+        ```json
+        {{
+          "error": "ValidationError",
+          "message": "UserId contains invalid characters",
+          "request_id": "req_1697539800_123",
+          "timestamp": "2023-10-17T10:30:00Z",
+          "details": {{
+            "field": "userId",
+            "constraint": "alphanumeric characters, dots, underscores, @ and hyphens only"
+          }}
+        }}
+        ```
+        
+        **Common Error Codes:**
+        - `400` - Bad Request (validation errors)
+        - `404` - Not Found (user not found)
+        - `415` - Unsupported Media Type (wrong Content-Type)
+        - `422` - Unprocessable Entity (invalid data format)
+        - `429` - Too Many Requests (rate limit exceeded)
+        - `500` - Internal Server Error (unexpected errors)
+        - `503` - Service Unavailable (shutting down)
+        
+        ## 🔒 Security Features
+        
+        - 🛡️ **Input validation** with Pydantic schemas
+        - 🚦 **Rate limiting** per IP address (100 req/min default)
+        - 🔒 **Security headers** (HSTS, CSP, X-Frame-Options, etc.)
+        - 🧹 **Request sanitization** to prevent injection attacks
+        - 🌐 **CORS configuration** for cross-origin requests
+        - 📝 **Content-Type enforcement** (application/json required)
+        - 🆔 **Request tracing** with unique request IDs
+        
+        ## 🎛️ Validation Rules
+        
+        **UserId Requirements:**
+        - **Pattern**: `^[a-zA-Z0-9._@-]+$` (supports emails like `user@domain.com`)
+        - **Length**: 1-100 characters
+        - **Examples**: `user123`, `john.doe@company.com`, `user_name`, `test-user`
+        
+        **Data Payload:**
+        - **Size Limit**: Up to 1MB (configurable)
+        - **Format**: Valid JSON object
+        - **Content-Type**: Must be `application/json`
+        
+        ---
+        
+        **🏷️ Version**: {version} | **⚖️ Shards**: {num_shards} | **🌍 Environment**: {environment}
+        
+        **📞 Support**: [GitHub Issues](https://github.com/example/sharded-data-service/issues) | **📖 Documentation**: [Wiki](https://github.com/example/sharded-data-service/wiki)
+        """.format(
+            num_shards=settings.num_shards,
+            version=__version__,
+            environment="Production" if not settings.debug else "Development"
+        ),
         version=__version__,
-        docs_url="/docs" if settings.debug else None,
-        redoc_url="/redoc" if settings.debug else None,
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_tags=[
+            {
+                "name": "data-storage",
+                "description": "💾 **Data Storage Operations** - Store and manage user data across shards with validation and rate limiting",
+                "externalDocs": {
+                    "description": "Data Storage Guide",
+                    "url": "https://github.com/example/sharded-data-service/wiki/Data-Storage"
+                }
+            },
+            {
+                "name": "data-lookup",
+                "description": "🔍 **Data Retrieval Operations** - Lookup user data and inspect shard contents with performance monitoring",
+                "externalDocs": {
+                    "description": "Data Lookup Guide",
+                    "url": "https://github.com/example/sharded-data-service/wiki/Data-Lookup"
+                }
+            },
+            {
+                "name": "health",
+                "description": "🏥 **Health & Monitoring** - Service health checks, readiness and liveness probes for Kubernetes",
+                "externalDocs": {
+                    "description": "Health Monitoring Guide",
+                    "url": "https://github.com/example/sharded-data-service/wiki/Health-Monitoring"
+                }
+            },
+            {
+                "name": "metrics",
+                "description": "📈 **Metrics & Analytics** - Prometheus metrics, system statistics and performance data",
+                "externalDocs": {
+                    "description": "Metrics Guide",
+                    "url": "https://github.com/example/sharded-data-service/wiki/Metrics"
+                }
+            },
+        ],
+        contact={
+            "name": "Sharded Data Service Team",
+            "email": "support@example.com",
+            "url": "https://github.com/example/sharded-data-service",
+        },
+        license_info={
+            "name": "MIT License",
+            "url": "https://opensource.org/licenses/MIT",
+        },
+        servers=[
+            {
+                "url": "https://api.example.com",
+                "description": "🌐 Production server"
+            },
+            {
+                "url": "https://staging-api.example.com",
+                "description": "🧪 Staging server"
+            },
+            {
+                "url": "http://localhost:8080",
+                "description": "💻 Development server"
+            }
+        ],
         lifespan=lifespan,
     )
 
@@ -361,7 +588,7 @@ def create_app() -> FastAPI:
                 "health": "GET /health",
                 "metrics": "GET /metrics",
             },
-            "docs": "/docs" if settings.debug else "disabled",
+            "docs": "/docs",
         }
 
     return app
