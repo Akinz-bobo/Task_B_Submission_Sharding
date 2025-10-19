@@ -14,7 +14,7 @@ scrape_configs:
   # Prometheus self-monitoring
   - job_name: 'prometheus'
     static_configs:
-      - targets: ['localhost:9090']
+      - targets: ['prometheus:9090']
 
   # Sharded Data Service metrics
   - job_name: 'sharded-data-service'
@@ -24,13 +24,4 @@ scrape_configs:
     scrape_interval: 5s
     scrape_timeout: 5s
     honor_labels: true
-    params:
-      format: ['prometheus']
 
-  # Service health check
-  - job_name: 'sharded-service-health'
-    static_configs:
-      - targets: ['sharded-service:8080']
-    metrics_path: '/health'
-    scrape_interval: 30s
-    scrape_timeout: 10s
