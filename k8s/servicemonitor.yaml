@@ -4,6 +4,7 @@ metadata:
   name: sharded-service-monitor
   namespace: sharded-service
   labels:
+    app: sharded-data-service
     app.kubernetes.io/name: sharded-data-service
     app.kubernetes.io/version: "1.0.0"
     app.kubernetes.io/component: monitoring

@@ -39,11 +39,18 @@ run_local_tests() {
     echo -e "${BLUE}🧪 Running Local Tests${NC}"
     echo "========================"
     
+    # Kill any existing processes on the port
+    echo -e "${YELLOW}🧹 Cleaning up existing processes...${NC}"
+    pkill -f "kubectl port-forward" 2>/dev/null || true
+    pkill -f "sharded_service.main" 2>/dev/null || true
+    sleep 2
+    
     # Start service if not running
     if ! curl -s "${BASE_URL}/health" > /dev/null 2>&1; then
         echo -e "${YELLOW}🔧 Starting local service...${NC}"
         source venv/bin/activate
-        export PORT=${SERVICE_PORT}
+        export SHARDED_SERVICE_PORT=${SERVICE_PORT}
+        export SHARDED_SERVICE_HOST=0.0.0.0
         python -m sharded_service.main &
         SERVICE_PID=$!
         
@@ -97,15 +104,9 @@ run_docker_tests() {
         sleep 3
     done
     
-    # Run tests against Docker service
+    # Run tests against Docker service from host
     echo -e "${YELLOW}🔬 Running tests against Docker service...${NC}"
-    docker-compose exec -T sharded-service python -c "
-import sys
-sys.path.append('/app')
-exec(open('/app/test_data_ingestion.py').read())
-with ShardedServiceTester('http://localhost:8080') as tester:
-    tester.run_comprehensive_test()
-"
+    python test_data_ingestion.py --url "http://localhost:8000" --users 100 --threads 10
     
     # Show metrics
     echo -e "${YELLOW}📊 Collecting metrics...${NC}"
@@ -148,14 +149,22 @@ run_k8s_tests() {
     # docker push your-registry/sharded-data-service:1.0.0
     
     echo -e "${YELLOW}🚀 Deploying to Kubernetes...${NC}"
-    kubectl apply -f k8s/
+    # Deploy core service (ServiceMonitor optional - use Docker monitoring instead)
+    kubectl apply -f k8s/namespace.yaml
+    kubectl apply -f k8s/configmap.yaml
+    kubectl apply -f k8s/deployment.yaml
+    kubectl apply -f k8s/service.yaml
+    kubectl apply -f k8s/hpa.yaml
+    kubectl apply -f k8s/networkpolicy.yaml
+    
+    echo -e "${YELLOW}💡 For monitoring, use: ./run_tests.sh docker${NC}"
     
     echo -e "${YELLOW}⏳ Waiting for deployment to be ready...${NC}"
-    kubectl wait --for=condition=available --timeout=300s deployment/sharded-data-service
+    kubectl wait --for=condition=available --timeout=300s deployment/sharded-service -n sharded-service
     
     # Get service endpoint
-    SERVICE_URL=$(kubectl get service sharded-data-service -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo "localhost")
-    SERVICE_PORT=$(kubectl get service sharded-data-service -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo "30080")
+    SERVICE_URL=$(kubectl get service sharded-service -n sharded-service -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo "localhost")
+    SERVICE_PORT=$(kubectl get service sharded-service -n sharded-service -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo "30080")
     
     echo -e "${GREEN}✅ Service deployed successfully${NC}"
     echo "Service URL: http://${SERVICE_URL}:${SERVICE_PORT}"
@@ -164,7 +173,7 @@ run_k8s_tests() {
     echo -e "${YELLOW}🔬 Running tests against Kubernetes service...${NC}"
     
     # Port forward for testing
-    kubectl port-forward service/sharded-data-service 8080:8080 &
+    kubectl port-forward -n sharded-service service/sharded-service 8080:8080 &
     PORTFORWARD_PID=$!
     
     sleep 5
@@ -174,11 +183,11 @@ run_k8s_tests() {
     
     # Show pod status
     echo -e "${YELLOW}📊 Pod status:${NC}"
-    kubectl get pods -l app=sharded-data-service
+    kubectl get pods -n sharded-service -l app.kubernetes.io/name=sharded-data-service
     
     # Show logs
     echo -e "${YELLOW}📜 Recent logs:${NC}"
-    kubectl logs -l app=sharded-data-service --tail=20
+    kubectl logs -n sharded-service -l app.kubernetes.io/name=sharded-data-service --tail=20
     
     # Cleanup
     kill $PORTFORWARD_PID 2>/dev/null || true

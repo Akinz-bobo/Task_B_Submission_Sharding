@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for production deployment
-FROM python:3.11-slim as builder
+FROM python:3.11-slim AS builder
 
 # Set build arguments
 ARG BUILD_DATE
@@ -37,7 +37,7 @@ COPY src/ ./src/
 RUN pip install --no-deps -e .
 
 # Production stage
-FROM python:3.11-slim as runtime
+FROM python:3.11-slim AS runtime
 
 # Create non-root user
 RUN groupadd --gid 1000 appuser \
